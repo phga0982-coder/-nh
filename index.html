@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đường Quỷ: Chuyến Xe Cùng H — Xưởng Máy 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181a1f'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='%23fbbf24'%3EH%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Game 3D kiểu Dead Rails: đi từ Điểm A tới Điểm B cùng người đồng hành H trên chiếc xe bán tải cốp to, chiến đấu với bầy quỷ qua phố nhà Việt Nam nâng cấp.">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="hurt-vignette"></div>
+
+  <!-- TITLE SCREEN (over live 3D scene!) -->
+  <div id="title-screen" class="overlay">
+    <div class="title-card">
+      <div class="title-kicker">XƯỞNG MÁY 3D · PHIÊN BẢN ĐƯỜNG QUỶ</div>
+      <h1>ĐƯỜNG QUỶ:<br><span>CHUYẾN XE CÙNG H</span></h1>
+      <p class="title-desc">
+        Ngồi trên cốp xe bán tải của <b>H</b>, băng qua <b>5.000m</b> từ <b>Điểm A (Xưởng Máy)</b> tới <b>Điểm B (Pháo Đài An Toàn)</b>.
+        Gom xăng, đạn, y tế tại các ngôi nhà &amp; quán phố Việt Nam đã nâng cấp và tiêu diệt bầy quỷ chặn đường!
+      </p>
+      <div class="title-controls">
+        <span><b>WASD</b> Di chuyển</span>
+        <span><b>Chuột</b> Ngắm / Bắn</span>
+        <span><b>G</b> H lái / dừng xe</span>
+        <span><b>E</b> Lên / xuống cốp xe</span>
+        <span><b>1-3</b> Đổi vũ khí</span>
+        <span><b>R</b> Nạp đạn</span>
+        <span><b>F</b> Đổ xăng</span>
+        <span><b>Q</b> Hồi máu</span>
+        <span><b>U</b> Nâng cấp xe</span>
+      </div>
+      <button id="btn-play" class="btn-primary">BẮT ĐẦU HÀNH TRÌNH (A → B)</button>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <!-- Top Route Progress Bar A -> B -->
+    <div class="hud-top">
+      <div class="route-box">
+        <div class="route-meta">
+          <span id="zone-text">Điểm A · Xưởng Máy</span>
+          <span id="dist-text">0 / 5000m</span>
+          <span id="time-badge">☀ Ban ngày</span>
+        </div>
+        <div class="route-track">
+          <span class="route-end a">A</span>
+          <div class="route-line">
+            <div id="route-fill"></div>
+            <span class="cp-dot" style="left:18%"></span>
+            <span class="cp-dot" style="left:36%"></span>
+            <span class="cp-dot" style="left:54%"></span>
+            <span class="cp-dot" style="left:72%"></span>
+            <span class="cp-dot boss" style="left:88%"></span>
+            <div id="route-truck">🚚</div>
+          </div>
+          <span class="route-end b">B</span>
+        </div>
+      </div>
+
+      <!-- Vehicle & Score Stats -->
+      <div class="stats-box">
+        <div class="stat-row">
+          <span class="lbl">⛽ XĂNG</span>
+          <div class="bar"><div id="fuel-bar" class="fill amber"></div></div>
+          <span id="fuel-val" class="mono">100/100</span>
+        </div>
+        <div class="stat-row">
+          <span class="lbl">🛡 XE</span>
+          <div class="bar"><div id="truck-hp-bar" class="fill emerald"></div></div>
+          <span id="truck-hp-val" class="mono">120/120</span>
+        </div>
+        <div class="stat-chips">
+          <span>★ <b id="gold-val">40</b></span>
+          <span>💀 <b id="kill-val">0</b></span>
+          <button id="btn-mute" title="Bật/tắt âm thanh">🔊</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Crosshair -->
+    <div id="crosshair">
+      <span class="ch-t"></span><span class="ch-b"></span>
+      <span class="ch-l"></span><span class="ch-r"></span>
+      <span class="ch-dot"></span>
+    </div>
+
+    <!-- Companion H speech bubble -->
+    <div id="h-chat"></div>
+    <div id="toasts"></div>
+
+    <!-- Bottom Left: Player HP & Keys -->
+    <div class="hud-bl">
+      <div class="hp-panel">
+        <div class="hp-head"><span>BẠN</span><span id="hp-val" class="mono">100/100</span></div>
+        <div class="bar lg"><div id="hp-bar" class="fill crimson"></div></div>
+      </div>
+      <div class="key-strip">
+        <span>[1] Shotgun</span><span>[2] Súng lục</span><span>[3] Gậy</span>
+        <span>[F] Đổ xăng</span><span>[Q] Y tế</span><span>[R] Nạp</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon, Cargo & Truck Actions -->
+    <div class="hud-br">
+      <div class="weapon-panel">
+        <div class="wp-top">
+          <b id="weapon-name">Shotgun</b>
+          <span id="cargo-info" class="mono">⛽ 2 · ✚ 2</span>
+        </div>
+        <div id="ammo-val" class="ammo mono">6 / 48</div>
+      </div>
+      <div class="action-btns">
+        <button id="btn-drive" class="btn-act">[G] H lái tiếp</button>
+        <button id="btn-board" class="btn-act">[E] Xuống xe</button>
+        <button id="btn-upgrade" class="btn-act gold">[U] Nâng cấp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- UPGRADE MODAL -->
+  <div id="upgrade-modal" class="overlay" style="display:none">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>XƯỞNG NÂNG CẤP XE BÁN TẢI</h2>
+        <div class="gold-pill">★ <span id="upg-gold">0</span> Vàng</div>
+      </div>
+      <div id="upg-list" class="upg-list"></div>
+      <button id="btn-close-upg" class="btn-primary sm">ĐÓNG [ESC / U]</button>
+    </div>
+  </div>
+
+  <!-- END SCREEN (Victory / Game Over) -->
+  <div id="end-screen" class="overlay" style="display:none">
+    <div class="title-card">
+      <h1 id="end-title">KẾT THÚC</h1>
+      <p id="end-sub" class="title-desc"></p>
+      <div id="end-stats" class="end-stats mono"></div>
+      <button id="btn-retry" class="btn-primary">CHƠI LẠI</button>
+    </div>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./js/person_core.js"></script>
+  <script src="./js/houses.js"></script>
+  <script src="./js/truck.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>
