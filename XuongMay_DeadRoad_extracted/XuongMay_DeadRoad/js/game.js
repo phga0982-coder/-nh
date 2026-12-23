@@ -113,11 +113,12 @@
 
   function initThree(){
     var canvas = $('game-canvas');
-    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (window.innerWidth < 768);
+    renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !isMobile, powerPreference: 'high-performance', alpha: false });
+    renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !isMobile;
+    if(!isMobile){ renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
 
@@ -136,8 +137,9 @@
 
     sunLight = new THREE.DirectionalLight(0xfff1d6, 1.15);
     sunLight.position.set(28, 42, 18);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
+    var isMobile2 = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (window.innerWidth < 768);
+    sunLight.castShadow = !isMobile2;
+    sunLight.shadow.mapSize.set(isMobile2 ? 256 : 1024, isMobile2 ? 256 : 1024);
     sunLight.shadow.camera.near = 5;
     sunLight.shadow.camera.far = 140;
     var sc = 42;
@@ -165,6 +167,7 @@
 
     attachWeaponMesh();
     window.addEventListener('resize', onResize);
+    try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); } catch(e){}
   }
 
   function attachWeaponMesh(){
