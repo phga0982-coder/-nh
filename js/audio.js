@@ -78,6 +78,16 @@
     return muted;
   }
 
+  // Resume the AudioContext on first user interaction (fixes black screen on load)
+  // Browsers block AudioContext until the user clicks/taps.
+  function resume(){
+    var c = ensure();
+    if(c && c.state === 'suspended'){
+      c.resume().catch(function(){});
+    }
+    return !!c;
+  }
+
   global.XM_AUDIO = {
     playShotgun: playShotgun,
     playPistol: playPistol,
@@ -91,6 +101,7 @@
     playTurret: playTurret,
     playVictory: playVictory,
     updateEngine: updateEngine,
-    toggleMute: toggleMute
+    toggleMute: toggleMute,
+    resume: resume
   };
 })(window);

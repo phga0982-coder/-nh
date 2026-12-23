@@ -1108,6 +1108,7 @@
     $('end-screen').style.display = 'none';
     $('upgrade-modal').style.display = 'none';
     $('hud').style.display = 'block';
+    XM_AUDIO.resume();
     hSay('H: "Sẵn sàng rồi! Nhấn [G] để tôi lái xe từ A tới B, bạn bắn quỷ từ cốp xe nhé!"', 6.5);
     XM_AUDIO.playHorn();
   }
